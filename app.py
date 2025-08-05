@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify
 import pandas as pd
 from sklearn.neighbors import NearestNeighbors
+from werkzeug.serving import run_simple
 
 app = Flask(__name__)
 
@@ -40,10 +41,20 @@ def recommend(user_id, n=3):
 
 @app.route('/recommend', methods=['GET'])
 def get_recommendation():
-    user_id = int(request.args.get('user_id'))
-    n = int(request.args.get('n', 3))
+    user_id_str = request.args.get('user_id')
+    n_str = request.args.get('n', '3')
+
+    if not user_id_str or not user_id_str.isdigit():
+        return jsonify({'error': 'Invalid user_id provided'}), 400
+    
+    if not n_str or not n_str.isdigit():
+        return jsonify({'error': 'Invalid n provided'}), 400
+
+    user_id = int(user_id_str)
+    n = int(n_str)
+    
     recs = recommend(user_id, n)
     return jsonify({'user_id': user_id, 'recommendations': recs})
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    run_simple('localhost', 5000, app, use_reloader=False, use_debugger=False)
